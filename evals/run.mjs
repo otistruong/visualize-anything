@@ -7,7 +7,7 @@
 //
 // Live (opt-in, spends model usage): run cases headlessly in a temp directory with the skill installed.
 //   node evals/run.mjs --live [--agent claude|codex|copilot] [--case <id>] [--timeout 900] [--keep]
-//   node evals/run.mjs --live --triggers [--limit 4]    does the agent pick the skill up for each prompt?
+//   node evals/run.mjs --live --triggers [--limit 4] [--match <pattern>]    does the agent pick the skill up for each prompt?
 //
 // Other flags: --json (machine-readable result), --list (show cases), --help.
 // See evals/README.md for how to read the output.
@@ -191,6 +191,10 @@ const CHECKS = {
   },
   has_simplifications: (o) => { const no = needSpec(o); if (no) return no; return o.spec.simplifications?.length ? pass(`${o.spec.simplifications.length} listed`) : fail('"simplifications" is empty'); },
   spec_matches: (o, a) => { const no = needSpec(o); if (no) return no; return rx(a.pattern).test(JSON.stringify(o.spec)) ? pass() : fail(`spec text does not match /${a.pattern}/i`); },
+  zone_matches: (o, a) => { const no = needSpec(o); if (no) return no; const z = (o.spec.zones ?? []).find((x) => rx(a.pattern).test(x.label)); return z ? pass(`zone "${z.label}"`) : fail(`no zone label matches /${a.pattern}/i`); },
+  fail_matches: (o, a) => { const no = needSpec(o); if (no) return no; const i = o.spec.steps.findIndex((s) => typeof s.fail === 'string' && rx(a.pattern).test(`${s.label} ${s.fail}`)); return i >= 0 ? pass(`step ${i + 1}`) : fail(`no failure step matches /${a.pattern}/i`); },
+  /** unlike the other patterns this one minds case, so that it can tell a type name such as ItemAdded from prose */
+  step_label_matches: (o, a) => { const no = needSpec(o); if (no) return no; const i = o.spec.steps.findIndex((s) => new RegExp(a.pattern).test(s.label)); return i >= 0 ? pass(`step ${i + 1}: ${o.spec.steps[i].label}`) : fail(`no step label matches /${a.pattern}/`); },
   spec_not_matches: (o, a) => { const no = needSpec(o); if (no) return no; const m = rx(a.pattern).exec(JSON.stringify(o.spec)); return m ? fail(`spec text contains "${m[0]}"`) : pass(); },
   final_matches: (o, a) => {
     if (o.final == null) return skip('needs the final message: no final.md or transcript in the output directory');
@@ -207,6 +211,8 @@ const CHECKS = {
     const i = firstIndex(o.actions, a.first.type, a.first.pattern), j = firstIndex(o.actions, a.then.type, a.then.pattern);
     if (i < 0) return fail(`never happened: ${a.first.type ?? 'action'} /${a.first.pattern}/i`);
     if (j < 0) return fail(`never happened: ${a.then.type ?? 'action'} /${a.then.pattern}/i`);
+    // one command can do both, as in `validate && build`: then the order inside it counts
+    if (i === j) return o.actions[i].target.search(rx(a.first.pattern)) < o.actions[i].target.search(rx(a.then.pattern)) ? pass(`both in action ${i + 1}, in the right order`) : fail(`wrong order inside action ${i + 1}`);
     return i < j ? pass(`action ${i + 1} before action ${j + 1}`) : fail(`wrong order: action ${j + 1} came before action ${i + 1}`);
   },
   used_skill: (o) => {
@@ -306,7 +312,7 @@ async function live(cases, triggers) {
   const runOne = async (id, prompt, setup) => {
     const work = mkdtempSync(join(tmpdir(), 'va-eval-'));
     cpSync(SKILL_DIR, join(work, AGENTS[agent].skillDir, SKILL_NAME), { recursive: true });
-    for (const [from, to] of Object.entries(setup?.copy ?? {})) cpSync(join(ROOT, from), join(work, to));
+    for (const [from, to] of Object.entries(setup?.copy ?? {})) cpSync(join(ROOT, from), join(work, to), { recursive: true });
     const scrub = scrubber(work);
     console.log(`\n[${agent}] ${id}: running (timeout ${o.timeout}s) ...`);
     const res = await runAgent(agent, prompt, work, o);
@@ -337,11 +343,14 @@ async function live(cases, triggers) {
     const sets = [['should_trigger', true], ['should_not_trigger', false]];
     const rows = [];
     for (const [key, want] of sets) {
-      for (const t of triggers[key].slice(0, limit)) {
+      for (const t of triggers[key].filter((x) => rx(opt('match', '')).test(x.prompt)).slice(0, limit)) {
         const { parsed } = await runOne(`trigger-${rows.length + 1}`, t.prompt + '\n\n(Only say in one sentence what you would do first, then stop. Do not create any files.)');
         if (!parsed.actions) { rows.push({ expect: t.prompt.slice(0, 70), status: 'skip', detail: `cannot see tool use for ${agent}` }); continue; }
-        const used = CHECKS.used_skill({ actions: parsed.actions }).status === 'pass';
-        rows.push({ expect: `${want ? 'uses skill ' : 'leaves skill'}: ${t.prompt.slice(0, 60)}`, status: used === want ? 'pass' : 'fail', detail: used ? 'skill used' : 'skill not used' });
+        const did = CHECKS.used_skill({ actions: parsed.actions }).status === 'pass';
+        // the prompt asks the agent only to say what it would do first, so naming the skill counts as choosing it
+        const said = !did && (parsed.final ?? '').includes(SKILL_NAME);
+        const used = did || said;
+        rows.push({ expect: `${want ? 'uses skill ' : 'leaves skill'}: ${t.prompt.slice(0, 60)}`, status: used === want ? 'pass' : 'fail', detail: did ? 'skill used' : said ? 'skill named in the reply' : 'skill not used' });
       }
     }
     printTable(`Trigger check with ${agent} (${limit} prompts from each list)`, rows);

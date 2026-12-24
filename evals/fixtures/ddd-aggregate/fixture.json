@@ -1,0 +1,9 @@
+{
+  "case": "ddd-aggregate",
+  "expect": "pass",
+  "note": "Reference output written by hand from the bundled example, to test the checker. It is not a recording of an agent. The example is a purchase order; the case asks for a cart.",
+  "include": [
+    "../../../skills/visualize-anything/examples/ddd-aggregate.json",
+    "../../../examples/ddd-aggregate.html"
+  ]
+}

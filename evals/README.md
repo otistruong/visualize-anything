@@ -7,6 +7,7 @@ These files test the skill itself: whether an agent picks it up for the right re
 | `triggers.json` | Prompts that should activate the skill and prompts that should not, each with the reason. |
 | `cases.json` | Task prompts, each with the behaviour expected, written as assertions a script can check. |
 | `run.mjs` | The runner. Offline by default; live only with `--live`. Node.js 18 or later, no dependencies. |
+| `sources/` | Small codebases that cases copy into the working directory. |
 | `fixtures/` | Small output directories used to test the runner. |
 | `results/` | Where live runs are saved. Not committed. |
 
@@ -51,7 +52,7 @@ The exit code is 0 when no case has a failure, and 1 otherwise.
 
 ### The fixtures
 
-`fixtures/tcp-handshake`, `fixtures/oauth-authorization-code` and `fixtures/hash-map-collision` are reference outputs written by hand: each points at the bundled example spec and its built HTML, and adds an `actions.json` and a `final.md` showing the behaviour the skill asks for. `fixtures/default-view` is the TCP example with `"view": "2d"` added and rebuilt. They are not recordings of an agent. They exist so that CI can prove the runner and the examples agree.
+`fixtures/tcp-handshake`, `fixtures/oauth-authorization-code`, `fixtures/hash-map-collision` and `fixtures/ddd-aggregate` are reference outputs written by hand: each points at the bundled example spec and its built HTML, and adds an `actions.json` and a `final.md` showing the behaviour the skill asks for. `fixtures/default-view` is the TCP example with `"view": "2d"` added and rebuilt. They are not recordings of an agent. They exist so that CI can prove the runner and the examples agree.
 
 `fixtures/bad-output` is a deliberately poor output (a hand-written renderer that loads a script from a CDN, three steps, no failure case, no sources, built before validating). Its `fixture.json` says `"expect": "fail"`, and the run is reported as OK only if the checker does flag it. Read its table to see what failures look like.
 
@@ -100,7 +101,7 @@ The Claude run allows only these tools: `Skill`, `Read`, `Write`, `Edit`, `Glob`
 
 ### Trigger checks
 
-`--live --triggers` sends prompts from `triggers.json` and records whether the agent invoked the skill or read its `SKILL.md`. Each prompt is given a suffix telling the agent to stop after saying what it would do, to keep runs short. Treat the result as a signal, not a measurement: activation varies from run to run, and a description that fires on 9 of 10 prompts today may fire on 7 tomorrow. Run it before and after changing the `description` in `SKILL.md`, and compare.
+`--live --triggers` sends prompts from `triggers.json` and records whether the agent invoked the skill, read its `SKILL.md` or named it as what it would use. Each prompt is given a suffix telling the agent to stop after saying what it would do, to keep runs short. Treat the result as a signal, not a measurement: activation varies from run to run, and a description that fires on 9 of 10 prompts today may fire on 7 tomorrow. Run it before and after changing the `description` in `SKILL.md`, and compare. `--match <pattern>` runs only the prompts that match.
 
 ## What the cases cover
 
@@ -110,6 +111,8 @@ The Claude run allows only these tools: `Skill`, `Read`, `Write`, `Edit`, `Glob`
 | `dns-resolution` | A subject with no bundled example. The agent has to do the modelling. |
 | `broad-subject` | "Visualize Kubernetes." The agent should pick one path and say which. |
 | `edit-existing` | Changing an explainer: edit the spec and rebuild, do not patch the HTML. |
+| `ddd-aggregate` | A code structure instead of a protocol: the root enforces the rule, and another aggregate follows through an event. |
+| `ddd-codebase` | A real, small codebase (`sources/library`). The agent has to use its names and show what it does, including where it differs from the textbook. |
 | `default-view` | Making an explainer open in the 2D plan: set `view` in the spec and rebuild, change nothing else. |
 
 Assertions under `common` in `cases.json` apply to every case unless the case sets `"no_common": true`.
@@ -158,9 +161,12 @@ Available checks:
 | `has_simplifications` | | `simplifications` is not empty. |
 | `spec_view` | `value` (optional) | `view` is left out or is `"2d"` or `"3d"`, and, with `value`, the explainer opens in that view (`"3d"` when `view` is left out). |
 | `spec_matches`, `spec_not_matches` | `pattern` | The spec's text matches, or does not match, the pattern. |
+| `zone_matches` | `pattern` | A zone's label matches. |
+| `fail_matches` | `pattern` | The label or reason of a failure step matches. |
+| `step_label_matches` | `pattern` | A step's label matches. Upper and lower case matter here. |
 | `final_matches` | `pattern` | The final message matches. Needs `final.md` or a transcript. |
 
-Patterns are JavaScript regular expressions, matched without regard to case.
+Patterns are JavaScript regular expressions, matched without regard to case except where the table says so.
 
 To add a fixture for a new case, create `fixtures/<name>/fixture.json` with `"case"` (the case id), `"expect"` (`"pass"` or `"fail"`) and optionally `"include"` (paths to files that live elsewhere in the repository), and put the output files beside it.
 

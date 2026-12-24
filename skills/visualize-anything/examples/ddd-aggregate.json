@@ -1,0 +1,642 @@
+{
+  "version": 1,
+  "id": "ddd-aggregate",
+  "title": "How a DDD aggregate protects its rule",
+  "summary": "A buyer adds two lines to a purchase order with an approved limit of 1000. The first fits, and a budget elsewhere follows through a domain event. The second would break the limit, and the aggregate refuses it.",
+  "view": "2d",
+  "kinds": {
+    "command": {
+      "label": "Command",
+      "color": "blue"
+    },
+    "storage": {
+      "label": "Load or save",
+      "color": "purple"
+    },
+    "rule": {
+      "label": "Inside the model",
+      "color": "gray"
+    },
+    "event": {
+      "label": "Domain event",
+      "color": "orange"
+    },
+    "reply": {
+      "label": "Reply",
+      "color": "cyan"
+    }
+  },
+  "actors": [
+    {
+      "id": "buyer",
+      "label": "Buyer",
+      "sub": "a person",
+      "shape": "person",
+      "pos": [
+        0,
+        0
+      ]
+    },
+    {
+      "id": "service",
+      "label": "Application service",
+      "sub": "AddOrderLine",
+      "shape": "box",
+      "pos": [
+        4.2,
+        0
+      ]
+    },
+    {
+      "id": "order",
+      "label": "PurchaseOrder",
+      "sub": "aggregate root",
+      "shape": "tower",
+      "pos": [
+        8.6,
+        0
+      ]
+    },
+    {
+      "id": "lines",
+      "label": "Order lines",
+      "sub": "reached through the root",
+      "shape": "tile",
+      "pos": [
+        11.8,
+        0
+      ]
+    },
+    {
+      "id": "repo",
+      "label": "Order repository",
+      "sub": "whole orders in and out",
+      "shape": "cylinder",
+      "pos": [
+        4.2,
+        4.8
+      ]
+    },
+    {
+      "id": "subscriber",
+      "label": "Event subscriber",
+      "sub": "ReserveBudgetWhenAdded",
+      "shape": "box",
+      "pos": [
+        4.2,
+        -4.4
+      ]
+    },
+    {
+      "id": "budget",
+      "label": "Budget",
+      "sub": "another aggregate root",
+      "shape": "tower",
+      "pos": [
+        10.2,
+        -4.4
+      ]
+    }
+  ],
+  "zones": [
+    {
+      "label": "Purchase order aggregate",
+      "x": 7.1,
+      "y": -1.5,
+      "w": 6.2,
+      "h": 4.0,
+      "color": "blue"
+    },
+    {
+      "label": "Budget aggregate",
+      "x": 8.4,
+      "y": -5.9,
+      "w": 3.6,
+      "h": 3.8,
+      "color": "orange"
+    }
+  ],
+  "links": [
+    [
+      "buyer",
+      "service"
+    ],
+    [
+      "service",
+      "order"
+    ],
+    [
+      "order",
+      "lines"
+    ],
+    [
+      "service",
+      "repo"
+    ],
+    [
+      "service",
+      "subscriber"
+    ],
+    [
+      "subscriber",
+      "budget"
+    ]
+  ],
+  "steps": [
+    {
+      "from": "buyer",
+      "to": "service",
+      "kind": "command",
+      "label": "add line: Dock, 300",
+      "title": "The buyer asks to add a line to the order",
+      "desc": "A command says what someone wants done. The application service receives it. It coordinates the work and holds no business rule.",
+      "fields": [
+        {
+          "group": "AddOrderLine",
+          "rows": [
+            [
+              "orderId",
+              "PO-1042"
+            ],
+            [
+              "item",
+              "Dock"
+            ],
+            [
+              "amount",
+              "300"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "from": "service",
+      "to": "repo",
+      "kind": "storage",
+      "label": "orderOfId(PO-1042)",
+      "title": "The service asks the repository for the order",
+      "desc": "The repository behaves like a collection of orders in memory and hides the database behind it. It is asked for an order, never for a single line."
+    },
+    {
+      "from": "repo",
+      "to": "service",
+      "kind": "storage",
+      "label": "the whole order",
+      "title": "The whole aggregate comes back",
+      "desc": "The order arrives with all its lines, its limit and its version. A rule about the total can only be checked if everything it depends on is present.",
+      "state": [
+        {
+          "title": "Purchase order PO-1042",
+          "head": [
+            "Line",
+            "Amount"
+          ],
+          "rows": [
+            [
+              "1  Laptop",
+              "600"
+            ],
+            [
+              "2  (none)",
+              "-"
+            ],
+            [
+              "Total",
+              "600"
+            ],
+            [
+              "Approved limit",
+              "1000"
+            ],
+            [
+              "Version",
+              "7"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "from": "service",
+      "to": "order",
+      "kind": "command",
+      "label": "addLine(Dock, 300)",
+      "title": "The service calls the root, never a line",
+      "desc": "The purchase order is the aggregate root: the only object outsiders may refer to. Every change goes through it, so no change can avoid its rule.",
+      "fields": [
+        {
+          "group": "addLine",
+          "rows": [
+            [
+              "item",
+              "Dock"
+            ],
+            [
+              "amount",
+              "300",
+              "A value object: only its amount matters, and it never changes."
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "from": "order",
+      "kind": "rule",
+      "label": "600 + 300 <= 1000, allowed",
+      "title": "The root checks the rule before anything changes",
+      "desc": "The sum of the lines must never pass the approved limit. A rule that must always hold is called an invariant, and the root is responsible for it.",
+      "state": [
+        {
+          "title": "Limit check",
+          "head": [
+            "Term",
+            "Value"
+          ],
+          "rows": [
+            [
+              "Current total",
+              "600"
+            ],
+            [
+              "New line",
+              "300"
+            ],
+            [
+              "Total after",
+              "900"
+            ],
+            [
+              "Approved limit",
+              "1000"
+            ]
+          ],
+          "mark": [
+            2
+          ]
+        }
+      ]
+    },
+    {
+      "from": "order",
+      "to": "lines",
+      "kind": "rule",
+      "label": "line 2: Dock, 300",
+      "title": "The root adds the line inside its boundary",
+      "desc": "The line and the total change together. Nobody outside can see one without the other.",
+      "state": [
+        {
+          "title": "Purchase order PO-1042",
+          "head": [
+            "Line",
+            "Amount"
+          ],
+          "rows": [
+            [
+              "1  Laptop",
+              "600"
+            ],
+            [
+              "2  Dock",
+              "300"
+            ],
+            [
+              "Total",
+              "900"
+            ],
+            [
+              "Approved limit",
+              "1000"
+            ],
+            [
+              "Version",
+              "7"
+            ]
+          ]
+        }
+      ],
+      "status": {
+        "order": "total 900"
+      }
+    },
+    {
+      "from": "order",
+      "kind": "event",
+      "label": "record OrderLineAdded",
+      "title": "The root records what happened",
+      "desc": "A domain event is a fact the business cares about, so its name is in the past tense. It is recorded now and sent out later.",
+      "fields": [
+        {
+          "group": "OrderLineAdded",
+          "rows": [
+            [
+              "orderId",
+              "PO-1042",
+              "Other aggregates are referred to by identity."
+            ],
+            [
+              "budgetId",
+              "B-7"
+            ],
+            [
+              "amount",
+              "300"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "from": "service",
+      "to": "repo",
+      "kind": "storage",
+      "label": "save, version 7 to 8",
+      "title": "The order is saved in one transaction",
+      "desc": "One transaction covers one aggregate. The version check makes the save fail if someone else changed the order since it was loaded.",
+      "state": [
+        {
+          "title": "Purchase order PO-1042",
+          "head": [
+            "Line",
+            "Amount"
+          ],
+          "rows": [
+            [
+              "1  Laptop",
+              "600"
+            ],
+            [
+              "2  Dock",
+              "300"
+            ],
+            [
+              "Total",
+              "900"
+            ],
+            [
+              "Approved limit",
+              "1000"
+            ],
+            [
+              "Version",
+              "8"
+            ]
+          ]
+        }
+      ],
+      "notes": [
+        "If two buyers load version 7, only the first save succeeds. The second has to load the order again, and the rule is checked against the new total."
+      ]
+    },
+    {
+      "from": "service",
+      "to": "subscriber",
+      "kind": "event",
+      "label": "OrderLineAdded",
+      "title": "The event goes out after the save",
+      "desc": "The budget is a different aggregate, so it was not part of that transaction. For a short time the two disagree. This is eventual consistency.",
+      "fields": [
+        {
+          "group": "OrderLineAdded",
+          "rows": [
+            [
+              "orderId",
+              "PO-1042"
+            ],
+            [
+              "budgetId",
+              "B-7"
+            ],
+            [
+              "amount",
+              "300"
+            ]
+          ]
+        }
+      ],
+      "state": [
+        {
+          "title": "The two aggregates",
+          "head": [
+            "Aggregate",
+            "Amount"
+          ],
+          "rows": [
+            [
+              "Purchase order total",
+              "900"
+            ],
+            [
+              "Budget reserved",
+              "600"
+            ]
+          ]
+        }
+      ],
+      "notes": [
+        "Ask the domain experts how long a delay they can accept. It is often longer than developers expect."
+      ]
+    },
+    {
+      "from": "subscriber",
+      "to": "budget",
+      "kind": "command",
+      "label": "reserve(300)",
+      "title": "The budget changes in its own transaction",
+      "desc": "The subscriber loads the budget and calls its root. If this fails, the event can be delivered again without touching the order.",
+      "state": [
+        {
+          "title": "The two aggregates",
+          "head": [
+            "Aggregate",
+            "Amount"
+          ],
+          "rows": [
+            [
+              "Purchase order total",
+              "900"
+            ],
+            [
+              "Budget reserved",
+              "900"
+            ]
+          ]
+        }
+      ],
+      "status": {
+        "budget": "reserved 900"
+      }
+    },
+    {
+      "from": "buyer",
+      "to": "service",
+      "kind": "command",
+      "label": "add line: Monitor, 200",
+      "title": "The buyer asks for one more line",
+      "desc": "The same command with other values. The service loads the order again, now at version 8, exactly as before.",
+      "fields": [
+        {
+          "group": "AddOrderLine",
+          "rows": [
+            [
+              "orderId",
+              "PO-1042"
+            ],
+            [
+              "item",
+              "Monitor"
+            ],
+            [
+              "amount",
+              "200"
+            ]
+          ],
+          "changed": [
+            "item",
+            "amount"
+          ]
+        }
+      ]
+    },
+    {
+      "from": "service",
+      "to": "order",
+      "kind": "command",
+      "label": "addLine(Monitor, 200)",
+      "title": "The service calls the root again",
+      "desc": "The service does not check the limit first. If it did, the rule would live in two places and could disagree with itself."
+    },
+    {
+      "from": "order",
+      "kind": "rule",
+      "label": "900 + 200 > 1000, refused",
+      "title": "The root refuses the line",
+      "desc": "The check comes before the change, so there is nothing to undo. The order is exactly as it was, and no event is recorded.",
+      "fail": "The total would be 1100, which is 100 over the approved limit of 1000. The root rejects the whole command.",
+      "state": [
+        {
+          "title": "Limit check",
+          "head": [
+            "Term",
+            "Value"
+          ],
+          "rows": [
+            [
+              "Current total",
+              "900"
+            ],
+            [
+              "New line",
+              "200"
+            ],
+            [
+              "Total after",
+              "1100"
+            ],
+            [
+              "Approved limit",
+              "1000"
+            ]
+          ],
+          "mark": [
+            2
+          ]
+        },
+        {
+          "title": "Purchase order PO-1042",
+          "head": [
+            "Line",
+            "Amount"
+          ],
+          "rows": [
+            [
+              "1  Laptop",
+              "600"
+            ],
+            [
+              "2  Dock",
+              "300"
+            ],
+            [
+              "Total",
+              "900"
+            ],
+            [
+              "Approved limit",
+              "1000"
+            ],
+            [
+              "Version",
+              "8"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "from": "order",
+      "to": "service",
+      "kind": "reply",
+      "label": "LimitExceeded by 100",
+      "title": "The refusal goes back in the language of the domain",
+      "desc": "The error names the rule that was broken, not a technical fault. The service saves nothing and sends no event."
+    },
+    {
+      "from": "service",
+      "to": "buyer",
+      "kind": "reply",
+      "label": "refused: 100 over limit",
+      "title": "The buyer learns which rule stopped the line",
+      "desc": "The order still totals 900 and the budget still holds 900. The buyer can choose a cheaper item or ask for a higher limit.",
+      "state": [
+        {
+          "title": "The two aggregates",
+          "head": [
+            "Aggregate",
+            "Amount"
+          ],
+          "rows": [
+            [
+              "Purchase order total",
+              "900"
+            ],
+            [
+              "Budget reserved",
+              "900"
+            ]
+          ]
+        }
+      ]
+    }
+  ],
+  "simplifications": [
+    "The order, budget, amounts and names are invented. Amounts have no currency.",
+    "How the event is delivered (a queue, an outbox table, a retry limit) is not drawn. Saving and sending are two steps, and a real system must handle a crash between them.",
+    "The second load of the order, and the loading and saving of the budget, are not drawn as steps.",
+    "The budget always accepts the reservation here. In a real system it could refuse, and the order would need a compensating action.",
+    "One aggregate per transaction is a rule of thumb. Vernon lists reasons to break it."
+  ],
+  "sources": [
+    {
+      "title": "Eric Evans, Domain-Driven Design Reference (2015)",
+      "url": "https://www.domainlanguage.com/wp-content/uploads/2016/05/DDD_Reference_2015-03.pdf",
+      "note": "Aggregates, repositories, domain events, value objects, layered architecture."
+    },
+    {
+      "title": "Vaughn Vernon, Effective Aggregate Design, part I",
+      "url": "https://www.dddcommunity.org/wp-content/uploads/files/pdf_articles/Vernon_2011_1.pdf",
+      "note": "Invariants, one aggregate per transaction, version checks, and the purchase order with a maximum total."
+    },
+    {
+      "title": "Vaughn Vernon, Effective Aggregate Design, part II",
+      "url": "https://www.dddcommunity.org/wp-content/uploads/files/pdf_articles/Vernon_2011_2.pdf",
+      "note": "Reference by identity, eventual consistency through domain events, retries."
+    },
+    {
+      "title": "Martin Fowler, DDD Aggregate",
+      "url": "https://martinfowler.com/bliki/DDD_Aggregate.html",
+      "note": "References from outside go only to the root."
+    }
+  ]
+}

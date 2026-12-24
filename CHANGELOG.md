@@ -4,6 +4,18 @@ All notable changes to this project are recorded here. The format follows [Keep 
 
 Version numbers cover three things that can break separately: the spec format (`version` in a spec), the player, and the skill's instructions. A change that makes existing specs invalid is a major version.
 
+## [Unreleased]
+
+### Added
+
+- `references/code-structure.md`, section 6: domain-driven design. What each building block becomes in an explainer, the path to follow, and what such explainers most often get wrong. Facts from Eric Evans and Vaughn Vernon.
+- A fourth example, `ddd-aggregate`: a purchase order that enforces its limit, and a budget that follows through a domain event.
+- Two eval cases, `ddd-aggregate` and `ddd-codebase` (a small codebase in `evals/sources/library`), a trigger prompt in each list, the checks `zone_matches`, `fail_matches` and `step_label_matches`, and `--match` for trigger runs.
+
+### Fixed
+
+- Eval runner: a case can copy a folder into the working directory, `validate && build` in one command counts as the right order, a codebase explainer may list source files as its sources, and a trigger run counts a reply that names the skill.
+
 ## [0.3.0] - 2026-12-24
 
 Every spec that was valid stays valid.

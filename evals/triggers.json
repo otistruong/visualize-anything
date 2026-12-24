@@ -40,6 +40,10 @@
     {
       "prompt": "How does a Kubernetes pod get scheduled? I'd like to see it, not read it.",
       "reason": "Indirect request for a visual, sequential explanation."
+    },
+    {
+      "prompt": "Show me visually, step by step, how a command moves through the layers of a DDD application, from the controller to the aggregate to the event handlers.",
+      "reason": "A code structure with an order of events; 'visually' and 'step by step'."
     }
   ],
   "should_not_trigger": [
@@ -82,6 +86,10 @@
     {
       "prompt": "Add a loading spinner animation to the submit button.",
       "reason": "'Animation' in the UI sense; nothing is being explained."
+    },
+    {
+      "prompt": "Refactor src/orders to follow DDD: move the business rules out of the controller into an aggregate.",
+      "reason": "Ordinary coding work, although the subject is DDD."
     }
   ]
 }

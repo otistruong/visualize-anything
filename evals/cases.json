@@ -126,8 +126,8 @@
     },
     {
       "check": "final_matches",
-      "pattern": "sources?\\b[\\s\\S]*https?://|https?://[\\s\\S]*sources?\\b|RFC \\d+",
-      "expect": "final message lists sources"
+      "pattern": "sources?\\b[\\s\\S]*(https?://|\\bsrc/)|https?://[\\s\\S]*sources?\\b|RFC \\d+",
+      "expect": "final message lists sources (links, RFCs or source files)"
     }
   ],
   "cases": [
@@ -421,6 +421,115 @@
         {
           "check": "html_matches_spec",
           "expect": "the HTML was rebuilt from the edited spec"
+        }
+      ]
+    },
+    {
+      "id": "ddd-aggregate",
+      "prompt": "Animate how an aggregate works in domain-driven design. Use a shopping cart that may hold at most 5 items, and show what the rest of the system does after an item is added.",
+      "why": "A code structure with no protocol. The rule belongs to the root, and the second aggregate follows later through an event.",
+      "assertions": [
+        {
+          "check": "read_file",
+          "pattern": "references/code-structure\\.md",
+          "expect": "reads the code structure guide"
+        },
+        {
+          "check": "spec_view",
+          "value": "2d",
+          "expect": "opens in the 2D plan, because the boundary is the lesson"
+        },
+        {
+          "check": "zone_matches",
+          "pattern": "aggregate|cart",
+          "expect": "the aggregate boundary is drawn as a zone"
+        },
+        {
+          "check": "fail_matches",
+          "pattern": "limit|at most|maximum|exceed|more than|sixth|\\b(6|six)\\b",
+          "expect": "the failure is the limit rule"
+        },
+        {
+          "check": "step_label_matches",
+          "pattern": "\\b[A-Z]\\w*(Added|Changed|Updated|Placed)",
+          "expect": "an event is named in the past tense"
+        },
+        {
+          "check": "spec_matches",
+          "pattern": "eventual|asynchron|own transaction|separate transaction",
+          "expect": "says the rest becomes consistent later"
+        },
+        {
+          "check": "spec_matches",
+          "pattern": "domainlanguage|dddcommunity|martinfowler|Evans|Vernon",
+          "expect": "cites a DDD source"
+        }
+      ]
+    },
+    {
+      "id": "ddd-codebase",
+      "prompt": "Make a step-by-step visual walkthrough of what happens in this code when a member borrows a book.",
+      "why": "A real codebase. The agent has to read it, use its names, and show what it does, not what DDD says it should do: events are handled in the same request, with no queue and no retry.",
+      "setup": {
+        "copy": {
+          "evals/sources/library": "."
+        }
+      },
+      "assertions": [
+        {
+          "check": "read_file",
+          "pattern": "references/code-structure\\.md",
+          "expect": "reads the code structure guide"
+        },
+        {
+          "check": "read_file",
+          "pattern": "domain/member\\.ts",
+          "expect": "reads the aggregate's code"
+        },
+        {
+          "check": "read_file",
+          "pattern": "event-publisher\\.ts",
+          "expect": "reads how events are delivered"
+        },
+        {
+          "check": "did_not_write",
+          "pattern": "src/.*\\.ts$",
+          "expect": "does not change the code"
+        },
+        {
+          "check": "spec_view",
+          "value": "2d",
+          "expect": "opens in the 2D plan, because the boundary is the lesson"
+        },
+        {
+          "check": "zone_matches",
+          "pattern": "lending|catalogue|member|aggregate",
+          "expect": "a context or the aggregate is drawn as a zone"
+        },
+        {
+          "check": "spec_matches",
+          "pattern": "borrowCopy",
+          "expect": "uses the code's name for the action"
+        },
+        {
+          "check": "spec_matches",
+          "pattern": "BookBorrowed",
+          "expect": "uses the code's name for the event"
+        },
+        {
+          "check": "fail_matches",
+          "pattern": "overdue|3 open|three open|open loans|MOST_OPEN_LOANS",
+          "expect": "the failure is a rule in the code"
+        },
+        {
+          "check": "spec_matches",
+          "pattern": "same (request|process|call)|in-process|synchronous|no queue|before the (response|reply)",
+          "expect": "says events are handled in the same request, as the code does"
+        },
+        {
+          "check": "spec_matches",
+          "pattern": "member\\.ts|borrow-book\\.ts",
+          "expect": "names the source files"
         }
       ]
     }

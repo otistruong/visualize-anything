@@ -32,13 +32,14 @@ A spec chooses the view it opens in (`"view": "2d"` or `"3d"`, 3D when left out)
 
 ## Examples
 
-Three subjects, chosen to be different from each other. Try them in the browser at [otistruong.github.io/visualize-anything](https://otistruong.github.io/visualize-anything/), or use the links below: each is the built file; download it and open it, or clone the repository and open it from `examples/`.
+Four subjects, chosen to be different from each other. Try them in the browser at [otistruong.github.io/visualize-anything](https://otistruong.github.io/visualize-anything/), or use the links below: each is the built file; download it and open it, or clone the repository and open it from `examples/`.
 
 | Example | Subject | Spec | Built |
 | --- | --- | --- | --- |
 | TCP three-way handshake | A network protocol. Two hosts, a lost SYN and its retransmission, connection state on both sides. | [json](skills/visualize-anything/examples/tcp-handshake.json) | [html](examples/tcp-handshake.html) |
 | OAuth 2.0 authorization code flow with PKCE | A security protocol with five parties, HTTP payloads, and a replayed code that is refused. Opens in the 2D plan. | [json](skills/visualize-anything/examples/oauth-authorization-code.json) | [html](examples/oauth-authorization-code.html) |
 | Hash map collision | A data structure. Two keys land in one bucket; a lookup for a missing key fails. | [json](skills/visualize-anything/examples/hash-map-collision.json) | [html](examples/hash-map-collision.html) |
+| DDD aggregate | A code structure. A purchase order enforces its limit, and a budget follows through a domain event. Opens in the 2D plan. | [json](skills/visualize-anything/examples/ddd-aggregate.json) | [html](examples/ddd-aggregate.html) |
 
 | | |
 | --- | --- |
@@ -168,8 +169,8 @@ skills/visualize-anything/     the skill: the only source of truth
   assets/player.html           the player: one file, no dependencies
   scripts/validate.mjs         checks a spec, with messages that say how to fix it (both views)
   scripts/build.mjs            embeds a spec into the player
-  examples/*.json              three complete specs
-examples/*.html                the three examples, built
+  examples/*.json              four complete specs
+examples/*.html                the four examples, built
 .claude-plugin/                Claude Code plugin and marketplace manifests   (generated)
 plugin.json                    portable plugin manifest                      (generated)
 adapters/                      pointer files for AGENTS.md and Copilot prompts (generated)

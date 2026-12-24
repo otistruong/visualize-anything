@@ -28,7 +28,7 @@ Follow the steps in order. Do not skip validation.
 - Get the facts right before drawing anything. If you can search or fetch, check the primary source (the RFC, the specification, the official documentation, the source code). If you cannot, rely only on what you are sure of and say which points you could not verify.
 - Record each source as you go. They go into the spec.
 
-If the subject is a codebase or a feature in one, also read `references/code-structure.md`: it says how to follow one action through the code.
+If the subject is a codebase or a feature in one, also read `references/code-structure.md`: it says how to follow one action through the code. Its section 6 is about domain-driven design (aggregates, domain events, bounded contexts); read it for that subject even when there is no code.
 
 Read `references/method.md` now. It explains how to break a subject into steps that teach: one idea per step, decisions as their own steps, what changed at each hop, and at least one failure case.
 
@@ -39,6 +39,7 @@ Create `<subject-id>.json` in the user's working directory (or where they asked)
 - `examples/tcp-handshake.json`: a network protocol, two actors, state tables and a lost packet.
 - `examples/oauth-authorization-code.json`: five parties, HTTP payloads and a refused request.
 - `examples/hash-map-collision.json`: a data structure, not a network.
+- `examples/ddd-aggregate.json`: a code structure: a command, an aggregate that enforces a rule, and an event.
 
 Rules that matter most:
 
@@ -108,7 +109,7 @@ You do not need to build any of this; knowing it helps you write a spec that use
 | --- | --- |
 | `references/method.md` | Before modelling any subject. How to choose actors and steps. |
 | `references/spec.md` | While writing the spec. Every field, limits, layout guidance, a full example. |
-| `references/code-structure.md` | The subject is code, or the user asks how to structure an application so that its code reads as what it does. |
+| `references/code-structure.md` | The subject is code or domain-driven design, or the user asks how to structure an application so that its code reads as what it does. |
 | `examples/*.json` | You want a complete model to compare against. |
 | `scripts/validate.mjs` | Always, before building. |
 | `scripts/build.mjs` | To produce the HTML. |

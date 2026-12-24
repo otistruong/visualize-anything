@@ -2,7 +2,7 @@
 
 Read this in two cases: the subject of the explainer is a codebase or a feature in one, or the user asks how to structure the code of an application so that a person can read it. It was worked out while refactoring [Network Graph](https://network-graph-sigma.vercel.app), a browser application of several interactive tools.
 
-It takes one idea from domain-driven design, the ubiquitous language: the code uses the same words as the people who use the product. It does not ask for the rest (aggregates, repositories, bounded contexts). If the user's project has those, keep its own terms and add them to the map below.
+Sections 1 to 4 take one idea from domain-driven design (DDD), the ubiquitous language: the code uses the same words as the people who use the product. That is enough for a screen or a small tool. When the subject has aggregates, repositories, domain events or bounded contexts, or the user says DDD, read section 6 as well.
 
 ## Contents
 
@@ -11,6 +11,7 @@ It takes one idea from domain-driven design, the ubiquitous language: the code u
 3. Rules worth checking by script
 4. Getting there from existing code
 5. Showing it as an explainer
+6. A domain model: aggregates, events and contexts
 
 ## 1. The parts
 
@@ -92,3 +93,40 @@ Do not draw the folder tree: it has no sequence, and a plain diagram does it bet
 - **Names:** labels are the function names as written in the code.
 - **Sources:** the files, with the commit you read. Read them first; do not infer the structure from folder names. If the code does not follow the parts above, show what it does and say so in `simplifications`.
 - **Private code:** the built HTML contains everything in the spec. Leave out secrets and internal hostnames, and tell the user if it quotes private code before they share it.
+
+## 6. A domain model: aggregates, events and contexts
+
+The facts here are from Eric Evans, [Domain-Driven Design Reference](https://www.domainlanguage.com/wp-content/uploads/2016/05/DDD_Reference_2015-03.pdf), and Vaughn Vernon, Effective Aggregate Design, [part I](https://www.dddcommunity.org/wp-content/uploads/files/pdf_articles/Vernon_2011_1.pdf) and [part II](https://www.dddcommunity.org/wp-content/uploads/files/pdf_articles/Vernon_2011_2.pdf). Cite the ones you use. All three are PDFs. If you cannot open them, Martin Fowler's pages on the [aggregate](https://martinfowler.com/bliki/DDD_Aggregate.html) and the [bounded context](https://martinfowler.com/bliki/BoundedContext.html) are short web pages; cite what you did read.
+
+| Term | What it is | In the explainer |
+| --- | --- | --- |
+| Bounded context | The boundary within which one model, and its words, apply | A zone, when there is more than one |
+| Aggregate | Entities and values that change together, under rules that must always hold | A zone around the root and its parts |
+| Aggregate root | The one entity that outsiders may refer to; it enforces the rules | An actor. Every command to the aggregate goes to it |
+| Entity | Has an identity that lasts while its attributes change | A row with an id in a `state` table |
+| Value object | Defined only by its attributes; replaced, never changed | A value in `fields` |
+| Domain event | Something that happened, named in the past tense: `OrderLineAdded` | The label of a hop out of the aggregate |
+| Repository | Gives and takes whole aggregates, and hides the storage | An actor, shape `cylinder` |
+| Application service | Loads, calls the root, saves. Holds no business rule | An actor |
+
+A usual layout, one folder per context. The domain imports nothing from the other two; the infrastructure implements the interfaces the domain declares.
+
+```text
+ordering/                 a bounded context, named in the language
+  domain/                 aggregates, values, events, repository interfaces
+  application/            one file per use case: add-order-line.ts
+  infrastructure/         repositories in SQL, messaging
+```
+
+**The path to follow:** command, load the whole aggregate, call the root, check the rule, change, record the event, save in one transaction, deliver the event, change the other aggregate in its own transaction. Then the same command again, refused by the rule.
+
+What explainers of DDD most often get wrong:
+
+- **The rule is checked in the wrong place.** The root checks it, as its own inside step. If the code checks it in a handler or a controller, show that, and say so.
+- **Two aggregates change in one step.** The rule of thumb is one aggregate instance per transaction. Others follow later, through the event, so there is a time when they disagree. Show that time: put both in a `state` table, one still old.
+- **A part is reached without the root.** No hop from outside goes to a part of an aggregate.
+- **An event is named as an order.** `ReserveBudget` is a command; `OrderLineAdded` is an event.
+- **A refusal leaves a trace.** After a refusal nothing is saved and no event goes out. Show the table unchanged.
+- **The theory is drawn instead of the code.** With a real codebase, read how events are delivered before you draw it. Many projects call the handlers in the same request, with no queue and no retry. Then the second change is a separate transaction but not a background one, and if it fails the first stays saved. That is worth a `fail` step.
+
+`examples/ddd-aggregate.json` is a complete model of this path.
