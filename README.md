@@ -45,6 +45,7 @@ Four subjects, chosen to be different from each other. Try them in the browser a
 | --- | --- |
 | ![OAuth example in the 2D plan, dark theme: the token request with its form body and raw HTTP payload.](docs/screenshots/oauth-token-request-dark.png) | ![OAuth example in 3D: a replayed authorization code is refused. The server is marked red and the checks that failed are highlighted.](docs/screenshots/oauth-refused-dark.png) |
 | ![Hash map example: a second key is chained in bucket 0, and the changed table cell is highlighted.](docs/screenshots/hash-map-collision.png) | ![TCP example with the SYN, ACK segment in flight between server and client.](docs/screenshots/tcp-handshake-in-flight.png) |
+| ![DDD example in the 2D plan, dark theme: the aggregate root refuses a line that would pass the limit, and the order stays as it was.](docs/screenshots/ddd-refused-dark.png) | ![The same example with large text and the monospace font, light theme: a domain event travels to its subscriber.](docs/screenshots/ddd-large-mono.png) |
 
 On a phone the scene scrolls and follows the token:
 

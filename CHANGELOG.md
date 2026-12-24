@@ -4,6 +4,12 @@ All notable changes to this project are recorded here. The format follows [Keep 
 
 Version numbers cover three things that can break separately: the spec format (`version` in a spec), the player, and the skill's instructions. A change that makes existing specs invalid is a major version.
 
+## [Unreleased]
+
+### Changed
+
+- README screenshots retaken with the current player, and two added: the `ddd-aggregate` example, and large text with the monospace font.
+
 ## [0.4.0] - 2026-12-24
 
 Every spec that was valid stays valid. The player is unchanged, so its header still says 0.3.0.
