@@ -4,11 +4,25 @@ All notable changes to this project are recorded here. The format follows [Keep 
 
 Version numbers cover three things that can break separately: the spec format (`version` in a spec), the player, and the skill's instructions. A change that makes existing specs invalid is a major version.
 
-## [Unreleased]
+## [0.3.0] - 2026-12-24
+
+Every spec that was valid stays valid.
 
 ### Added
 
+- `references/code-structure.md`: a guide to code that reads as what it does (data, model, state, actions, view; actions named in the user's words; rules a script can check), and how to show one action travelling through it as an explainer.
+- Text size (S, M, L) and a monospace font in the player's header. The panels and the timeline make room for larger text, and on a phone the scene grows with it. Only fonts already on the reader's computer are used, so the file still loads nothing.
 - An examples page on GitHub Pages, https://otistruong.github.io/visualize-anything/, showing the three built examples one at a time. Its source is `site/index.html`; `.github/workflows/pages.yml` publishes it with the examples to the `gh-pages` branch on every push to `main` that changes them.
+
+### Changed
+
+- The reader's theme is remembered in the browser, with the text size and font, and set before the first paint. Switching back to the system's own theme follows the system again.
+- Shorter steps: `desc` is one to three short sentences, and the validator warns above 300 characters (was 480). Specs stay valid, but `--strict` can now fail on a long `desc`.
+- `references/method.md`: cut what the title, fields and tables already show, and how to choose an explainer's `title` and `id`.
+
+### Fixed
+
+- A long field name in the inspector wraps instead of running into its value.
 
 ## [0.2.0] - 2026-11-15
 
