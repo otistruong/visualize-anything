@@ -107,8 +107,10 @@ How to model it:
 
 - `label` is the few words on the arrow: what a protocol trace would show (`SYN seq=1000`, `GET /cb?code=...`, `put("cat", 7)`). At most 28 characters.
 - `title` is a full plain sentence saying what happens in this step.
-- `desc` is two to four sentences: what happens and why. Explain the term the first time it appears. No jargon the reader has not been given.
+- `desc` is one to three short sentences: what happens and why. Aim for under 200 characters; the validator warns above 300. Explain the term the first time it appears. No jargon the reader has not been given.
+- Write it, then cut it. If a sentence repeats the `title`, the `fields` or the `state` table, remove it: the reader can already see those.
 - `notes` hold the useful aside: the rule behind the step, the number worth remembering, what a real system does differently. One fact per note.
+- The spec's own `title` says what the explainer shows, in sentence case, on one line, with no full stop. Its `id` is short, lowercase and hyphenated, and does not change once the file is shared: the file name and the reader's remembered view depend on it.
 - Plain, direct sentences. No hype, no exclamation marks, no emoji.
 
 ## 9. Say what you simplified, and cite sources
@@ -131,6 +133,7 @@ Before you build, read the spec from the top and check:
 - [ ] Do tables that recur keep the same `title`?
 - [ ] Do values carried across steps agree, and does the arithmetic add up?
 - [ ] Is there at least one `fail` step with a reason, and does the model show what follows it?
+- [ ] Is every `desc` as short as it can be, repeating nothing the title, fields or tables already show?
 - [ ] Are example values realistic and from documentation ranges?
 - [ ] Does the explainer open in the view that shows the lesson best (2D for topology and containment, 3D for layers)?
 - [ ] Are `simplifications` specific and `sources` primary?

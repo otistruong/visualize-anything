@@ -6,13 +6,17 @@
 <meta name="color-scheme" content="light dark">
 <title>How a hash map resolves a collision (separate chaining)</title>
 <!--
-  visualize-anything player 0.2.0
+  visualize-anything player 0.3.0
   One file, no dependencies, no network requests. The subject is the JSON in
   the <script id="spec"> block near the end of this file; everything else is
   the fixed player. Format: references/spec.md. MIT licence.
 -->
 <style>
 :root {
+  /* the reader's choices: --ts scales the text outside the scene, --room the panels that hold it */
+  --sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+  --font: var(--sans); --ts: 1; --face: 1; --room: calc(var(--ts) * var(--face));
   --bg: #f5f6f8; --panel: #ffffff; --panel2: #f0f2f5; --fg: #17202b; --muted: #5b6776;
   --line: #d6dbe2; --ground: #e9ecf1; --wire: #9aa5b3;
   --blue: #2563eb; --green: #15803d; --amber: #a16207; --purple: #7c3aed; --pink: #be185d;
@@ -35,33 +39,38 @@
   --orange: #fb9a4b; --cyan: #33d6ec; --gray: #a3afbd; --red: #ff6b6b;
   --changed-bg: #4a3b08; --changed-fg: #ffe08a; --shadow: none;
 }
+:root[data-text="medium"] { --ts: 1.12; }
+:root[data-text="large"] { --ts: 1.25; }
+:root[data-font="mono"] { --font: var(--mono); --face: 1.12; }
 * { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; }
 body {
   margin: 0; background: var(--bg); color: var(--fg);
-  font: 14px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  font: calc(14px * var(--ts))/1.5 var(--font);
 }
-code, pre, .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace; }
+code, pre, .mono { font-family: var(--mono); }
 button { font: inherit; color: inherit; }
 .app {
   max-width: 1440px; margin: 0 auto; padding: 16px; display: grid; gap: 14px;
-  grid-template-columns: minmax(0, 1fr) 390px;
+  grid-template-columns: minmax(0, 1fr) max(390px, min(390px * var(--room), 35vw));
   grid-template-areas: "head head" "stage insp" "seq insp" "about about";
   align-items: start;
 }
 .head { grid-area: head; display: flex; gap: 12px; align-items: flex-start; justify-content: space-between; }
-.head h1 { margin: 0; font-size: 20px; line-height: 1.25; }
+.head h1 { margin: 0; font-size: calc(20px * var(--ts)); line-height: 1.25; }
 .head p { margin: 4px 0 0; color: var(--muted); max-width: 78ch; }
+.prefs { display: flex; gap: 6px; flex: none; }
 .legend { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
 .chip {
   display: inline-flex; align-items: center; gap: 5px; padding: 1px 8px; border-radius: 999px;
-  border: 1px solid var(--c); color: var(--c); font-size: 11.5px; font-weight: 600; white-space: nowrap;
+  border: 1px solid var(--c); color: var(--c); font-size: calc(11.5px * var(--ts)); font-weight: 600; white-space: nowrap;
   background: color-mix(in srgb, var(--c) 12%, transparent);
 }
 .card { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; box-shadow: var(--shadow); }
 .stage { grid-area: stage; min-width: 0; }
 .scene-wrap { overflow: auto; background: var(--ground); border-radius: 10px 10px 0 0; max-height: 62vh; }
-.scene-wrap svg { display: block; margin: 0 auto; }
+/* the scene keeps one face: its label placement is worked out from that face's widths */
+.scene-wrap svg { display: block; margin: 0 auto; font-family: var(--sans); }
 .caption {
   display: flex; gap: 8px; align-items: baseline; padding: 8px 12px; border-top: 1px solid var(--line);
   min-height: 38px;
@@ -78,6 +87,7 @@ button { font: inherit; color: inherit; }
 .btn:hover:not(:disabled) { background: var(--panel2); }
 .btn:disabled { opacity: .4; cursor: default; }
 .btn:focus-visible, .row:focus-visible, .dot:focus-visible { outline: 2px solid var(--blue); outline-offset: 1px; }
+.btn.on { background: var(--fg); color: var(--panel); border-color: var(--fg); }
 .btn.primary { background: var(--fg); color: var(--panel); border-color: var(--fg); min-width: 84px; font-weight: 600; }
 .btn.primary:hover:not(:disabled) { background: var(--fg); opacity: .88; }
 .btn svg { width: 14px; height: 14px; fill: currentColor; }
@@ -90,13 +100,13 @@ button { font: inherit; color: inherit; }
 .dot.fail { border-color: var(--red); }
 .dot.fail.past, .dot.fail.cur { background: var(--red); }
 .speeds { display: inline-flex; border: 1px solid var(--line); border-radius: 7px; overflow: hidden; }
-.speeds button { border: 0; background: var(--panel); height: 30px; padding: 0 7px; cursor: pointer; font-size: 12px; }
+.speeds button { border: 0; background: var(--panel); height: 30px; padding: 0 7px; cursor: pointer; font-size: calc(12px * var(--ts)); }
 .speeds button.on { background: var(--fg); color: var(--panel); }
 .speeds button:focus-visible { outline: 2px solid var(--blue); outline-offset: -2px; }
 .views button { min-width: 34px; font-weight: 600; }
-.hint { color: var(--muted); font-size: 11.5px; padding: 0 12px 8px; }
+.hint { color: var(--muted); font-size: calc(11.5px * var(--ts)); padding: 0 12px 8px; }
 kbd {
-  font: 11px ui-monospace, Menlo, Consolas, monospace; border: 1px solid var(--line); border-bottom-width: 2px;
+  font: calc(11px * var(--ts)) var(--mono); border: 1px solid var(--line); border-bottom-width: 2px;
   border-radius: 4px; padding: 0 4px; background: var(--panel2);
 }
 
@@ -122,9 +132,9 @@ kbd {
 .alabel text { text-anchor: middle; }
 .alabel .name, .alabel .sub, .zone-label { paint-order: stroke; stroke: var(--ground); stroke-width: 4px; stroke-linejoin: round; }
 .alabel .name { fill: var(--fg); font-size: 12.5px; font-weight: 600; }
-.alabel .sub { fill: var(--muted); font-size: 10.5px; font-family: ui-monospace, Menlo, Consolas, monospace; }
+.alabel .sub { fill: var(--muted); font-size: 10.5px; font-family: var(--mono); }
 .alabel .st-bg { fill: var(--panel); stroke: var(--wire); stroke-width: 1; }
-.alabel .st { fill: var(--fg); font-size: 10.5px; font-weight: 600; font-family: ui-monospace, Menlo, Consolas, monospace; }
+.alabel .st { fill: var(--fg); font-size: 10.5px; font-weight: 600; font-family: var(--mono); }
 .alabel.flash .st-bg { fill: var(--changed-bg); stroke: var(--changed-fg); }
 .alabel.flash .st { fill: var(--changed-fg); }
 .token .body { fill: var(--c); stroke: var(--panel); stroke-width: 1.5; filter: drop-shadow(0 0 5px var(--c)); }
@@ -137,12 +147,12 @@ kbd {
 
 /* timeline */
 .seq { grid-area: seq; min-width: 0; overflow: hidden; }
-.seq h2, .insp h3, .about h2 { font-size: 11px; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); margin: 0; font-weight: 600; }
+.seq h2, .insp h3, .about h2 { font-size: calc(11px * var(--ts)); text-transform: uppercase; letter-spacing: .07em; color: var(--muted); margin: 0; font-weight: 600; }
 .seq > h2 { padding: 10px 12px 6px; }
 .seq-scroll { overflow: auto; max-height: 420px; }
 .seq-inner { position: relative; }
 .seq-head { position: sticky; top: 0; z-index: 2; display: flex; background: var(--panel); border-bottom: 1px solid var(--line); }
-.seq-head div { flex: 1 1 0; min-width: 0; text-align: center; padding: 5px 4px; font-size: 12px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.seq-head div { flex: 1 1 0; min-width: 0; text-align: center; padding: 5px 4px; font-size: calc(12px * var(--ts)); font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .seq-rows { position: relative; }
 .life { position: absolute; top: 0; bottom: 0; width: 0; border-left: 1px dashed var(--line); }
 .row {
@@ -152,7 +162,7 @@ kbd {
 .row.past { opacity: .75; }
 .row.cur { opacity: 1; background: color-mix(in srgb, var(--c) 10%, transparent); }
 .row:hover { opacity: 1; }
-.row .num { position: absolute; left: 6px; top: 13px; font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.row .num { position: absolute; left: 6px; top: 13px; font-size: calc(11px * var(--ts)); color: var(--muted); font-variant-numeric: tabular-nums; }
 .arrow { position: absolute; top: 28px; height: 0; border-top: 2px solid var(--c); }
 .row.cur .arrow { border-top-width: 3px; }
 .arrow::after {
@@ -162,11 +172,11 @@ kbd {
 .arrow.l::after { left: -1px; border-right: 8px solid var(--c); border-left: 0; }
 .arrow .lab, .self .lab {
   position: absolute; left: 50%; transform: translateX(-50%); bottom: 4px; white-space: nowrap;
-  font-size: 11.5px; font-weight: 600; color: var(--c);
+  font-size: calc(11.5px * var(--ts)); font-weight: 600; color: var(--c);
 }
 .row.fail { --c: var(--red) !important; }
 .row.fail .arrow { border-top-style: dashed; }
-.row.fail .arrow::after { border: 0; content: "\2715"; color: var(--red); font-weight: 700; font-size: 13px; top: -11px; }
+.row.fail .arrow::after { border: 0; content: "\2715"; color: var(--red); font-weight: 700; font-size: calc(13px * var(--ts)); top: -11px; }
 .row.fail .arrow.r::after { right: -12px; }
 .row.fail .arrow.l::after { left: -12px; }
 .self {
@@ -180,44 +190,44 @@ kbd {
 /* inspector */
 .insp { grid-area: insp; position: sticky; top: 12px; max-height: calc(100vh - 24px); overflow: auto; padding: 14px; }
 .insp-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.insp h2 { font-size: 17px; line-height: 1.3; margin: 8px 0 4px; }
-.route { color: var(--muted); font-size: 12.5px; }
+.insp h2 { font-size: calc(17px * var(--ts)); line-height: 1.3; margin: 8px 0 4px; }
+.route { color: var(--muted); font-size: calc(12.5px * var(--ts)); }
 .route b { color: var(--fg); font-weight: 600; }
 .route .ar { color: var(--c); padding: 0 4px; }
 .failbox {
   margin: 10px 0 0; padding: 8px 10px; border: 1px solid var(--red); border-left-width: 4px; border-radius: 6px;
   background: color-mix(in srgb, var(--red) 9%, transparent);
 }
-.failbox b { color: var(--red); display: block; font-size: 11px; text-transform: uppercase; letter-spacing: .07em; }
+.failbox b { color: var(--red); display: block; font-size: calc(11px * var(--ts)); text-transform: uppercase; letter-spacing: .07em; }
 .desc { margin: 10px 0 0; }
 .insp section { margin-top: 16px; }
 .insp h3 { margin-bottom: 6px; }
 .group { border-left: 3px solid var(--c); padding-left: 10px; margin-bottom: 10px; }
-.group-name { color: var(--c); font-weight: 600; font-size: 12.5px; margin-bottom: 2px; }
+.group-name { color: var(--c); font-weight: 600; font-size: calc(12.5px * var(--ts)); margin-bottom: 2px; }
 .field { display: grid; grid-template-columns: minmax(90px, 38%) 1fr; column-gap: 10px; padding: 3px 0; border-bottom: 1px solid var(--line); }
 .field:last-child { border-bottom: 0; }
-.field .k { color: var(--muted); font-size: 12.5px; }
-.field .v { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 12.5px; overflow-wrap: anywhere; }
-.field .note { grid-column: 1 / -1; color: var(--muted); font-size: 12px; padding-bottom: 2px; }
+.field .k { overflow-wrap: anywhere; color: var(--muted); font-size: calc(12.5px * var(--ts)); }
+.field .v { font-family: var(--mono); font-size: calc(12.5px * var(--ts)); overflow-wrap: anywhere; }
+.field .note { grid-column: 1 / -1; color: var(--muted); font-size: calc(12px * var(--ts)); padding-bottom: 2px; }
 .field.changed { background: var(--changed-bg); margin: 0 -6px; padding: 3px 6px; border-radius: 4px; border-bottom-color: transparent; }
 .field.changed .k, .field.changed .v, .field.changed .note { color: var(--changed-fg); }
 .tag {
-  display: inline-block; margin-left: 6px; padding: 0 5px; border-radius: 4px; font: 600 10px/15px system-ui, sans-serif;
+  display: inline-block; margin-left: 6px; padding: 0 5px; border-radius: 4px; font: 600 calc(10px * var(--ts))/1.5 var(--font);
   text-transform: uppercase; letter-spacing: .05em; border: 1px solid currentColor; vertical-align: 1px;
 }
 pre.payload {
   margin: 0; padding: 9px 10px; background: var(--panel2); border: 1px solid var(--line); border-radius: 6px;
-  font-size: 12px; line-height: 1.45; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere;
+  font-size: calc(12px * var(--ts)); line-height: 1.45; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere;
 }
 .tbl-wrap { overflow-x: auto; margin-bottom: 10px; }
-table { border-collapse: collapse; width: 100%; font-size: 12.5px; }
+table { border-collapse: collapse; width: 100%; font-size: calc(12.5px * var(--ts)); }
 caption { text-align: left; font-weight: 600; padding-bottom: 3px; }
-th { text-align: left; color: var(--muted); font-weight: 600; font-size: 11.5px; border-bottom: 1px solid var(--line); padding: 3px 8px 3px 0; }
-td { border-bottom: 1px solid var(--line); padding: 3px 8px 3px 0; vertical-align: top; font-family: ui-monospace, Menlo, Consolas, monospace; overflow-wrap: break-word; }
+th { text-align: left; color: var(--muted); font-weight: 600; font-size: calc(11.5px * var(--ts)); border-bottom: 1px solid var(--line); padding: 3px 8px 3px 0; }
+td { border-bottom: 1px solid var(--line); padding: 3px 8px 3px 0; vertical-align: top; font-family: var(--mono); overflow-wrap: break-word; }
 th { white-space: nowrap; }
 td.changed { background: var(--changed-bg); color: var(--changed-fg); }
 tr.mark td:first-child { box-shadow: inset 3px 0 0 var(--c); padding-left: 8px; font-weight: 600; }
-.tbl-key { color: var(--muted); font-size: 11.5px; margin: -4px 0 0; }
+.tbl-key { color: var(--muted); font-size: calc(11.5px * var(--ts)); margin: -4px 0 0; }
 .tbl-key i { display: inline-block; width: 10px; height: 10px; background: var(--changed-bg); border: 1px solid var(--changed-fg); vertical-align: -1px; margin-right: 4px; }
 ul.notes { margin: 0; padding-left: 18px; }
 ul.notes li { margin-bottom: 4px; }
@@ -227,7 +237,7 @@ ul.notes li { margin-bottom: 4px; }
 .about ul { margin: 6px 0 0; padding-left: 18px; }
 .about li { margin-bottom: 4px; overflow-wrap: anywhere; }
 .about a { color: var(--blue); }
-.foot { grid-column: 1 / -1; color: var(--muted); font-size: 12px; border-top: 1px solid var(--line); padding-top: 10px; }
+.foot { grid-column: 1 / -1; color: var(--muted); font-size: calc(12px * var(--ts)); border-top: 1px solid var(--line); padding-top: 10px; }
 .error { grid-column: 1 / -1; padding: 16px; border: 1px solid var(--red); border-radius: 10px; white-space: pre-wrap; }
 
 @media (max-width: 900px) {
@@ -236,10 +246,22 @@ ul.notes li { margin-bottom: 4px; }
   .about { grid-template-columns: 1fr; }
   .scene-wrap { max-height: 56vh; }
   .hint { display: none; }
-  .head h1 { font-size: 18px; }
+  .head { flex-wrap: wrap; }
+  .head h1 { font-size: calc(18px * var(--ts)); }
 }
 @media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; } }
 </style>
+<script>
+// The reader's theme, text size and font, set before the first paint. Shared by every explainer opened from the same place.
+(() => {
+  const read = (k) => { try { return localStorage.getItem('visualize-anything:' + k); } catch (e) { return null; } };
+  const root = document.documentElement;
+  for (const [k, allowed] of [['theme', ['light', 'dark']], ['text', ['medium', 'large']], ['font', ['mono']]]) {
+    const v = read(k);
+    if (allowed.includes(v)) root.dataset[k] = v;
+  }
+})();
+</script>
 </head>
 <body>
 <noscript><p style="padding:16px">This explainer needs JavaScript to play. The content is the JSON block inside this file.</p></noscript>
@@ -250,9 +272,15 @@ ul.notes li { margin-bottom: 4px; }
       <p id="summary"></p>
       <div class="legend" id="legend"></div>
     </div>
+    <div class="prefs">
+    <div class="speeds" id="texts" role="group" aria-label="Text size">
+      <button type="button" data-text="small" aria-label="Small text" title="Small text">S</button><button type="button" data-text="medium" aria-label="Medium text" title="Medium text">M</button><button type="button" data-text="large" aria-label="Large text" title="Large text">L</button>
+    </div>
+    <button class="btn mono" id="font" type="button" title="Monospace text">Mono</button>
     <button class="btn" id="theme" type="button" aria-label="Switch between light and dark theme" title="Light / dark (T)">
       <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1a7 7 0 1 0 0 14A7 7 0 0 0 8 1zm0 12.5v-11a5.5 5.5 0 0 1 0 11z"/></svg>
     </button>
+    </div>
   </header>
 
   <div class="stage card">
@@ -608,6 +636,7 @@ const easeView = (x) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) /
 
 let bx0 = 0, by0 = 0, BW = 1, BH = 1, scale = 1;
 const MIN_SCALE = 0.8;
+const TEXT_SCALE = { medium: 1.12, large: 1.25 }; // the same numbers as --ts
 /** Size the scene to its box for the current view. */
 function sizeScene() {
   const b = EXTENT[0].map((v, i) => v + (EXTENT[1][i] - v) * vk);
@@ -615,8 +644,11 @@ function sizeScene() {
   root.setAttribute('viewBox', `${bx0.toFixed(0)} ${by0.toFixed(0)} ${BW.toFixed(0)} ${BH.toFixed(0)}`);
   const w = wrap.clientWidth;
   const maxH = Math.max(260, Math.min(window.innerHeight * 0.56, 560));
-  scale = Math.min(w / BW, maxH / BH, 1.3);
-  if (scale < MIN_SCALE) scale = MIN_SCALE; // never shrink the labels below a readable size; the box scrolls instead
+  const ts = TEXT_SCALE[document.documentElement.dataset.text] || 1;
+  scale = Math.min(w / BW, maxH / BH, 1.3 * ts);
+  // on a phone the scene scrolls anyway, so it follows the reader's text size; on a wide screen it stays whole
+  const least = MIN_SCALE * (window.innerWidth <= 900 ? ts : 1);
+  if (scale < least) scale = least; // never shrink the labels below a readable size; the box scrolls instead
   root.style.width = (BW * scale).toFixed(0) + 'px';
   root.style.height = (BH * scale).toFixed(0) + 'px';
 }
@@ -877,8 +909,37 @@ $('theme').onclick = flipTheme;
 function flipTheme() {
   const el = document.documentElement;
   const dark = el.dataset.theme ? el.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
-  el.dataset.theme = dark ? 'light' : 'dark';
+  const next = dark ? 'light' : 'dark';
+  el.dataset.theme = next;
+  // back on the system's own theme: forget the choice, so the page follows the system again next time
+  remember('theme', next === (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') ? null : next);
 }
+/** Keep a reader's choice for the next visit; null forgets it. */
+function remember(key, value) {
+  try {
+    if (value) localStorage.setItem('visualize-anything:' + key, value);
+    else localStorage.removeItem('visualize-anything:' + key);
+  } catch (e) { /* storage blocked: the choice lasts until the page closes */ }
+}
+/** Set the text size or the font; null is the default. */
+function setText(key, value) {
+  const el = document.documentElement;
+  if (value) el.dataset[key] = value; else delete el.dataset[key];
+  remember(key, value);
+  paintText();
+  fit();
+  paintTimeline();
+}
+function paintText() {
+  const { text = 'small', font } = document.documentElement.dataset;
+  for (const b of $('texts').children) {
+    const on = b.dataset.text === text;
+    b.classList.toggle('on', on); b.setAttribute('aria-pressed', on);
+  }
+  $('font').classList.toggle('on', font === 'mono'); $('font').setAttribute('aria-pressed', font === 'mono');
+}
+for (const b of $('texts').children) b.onclick = () => setText('text', b.dataset.text === 'small' ? null : b.dataset.text);
+$('font').onclick = () => setText('font', document.documentElement.dataset.font === 'mono' ? null : 'mono');
 addEventListener('keydown', (e) => {
   if (e.metaKey || e.ctrlKey || e.altKey) return;
   if (e.target.closest && e.target.closest('input,textarea,select,a')) return;
@@ -896,7 +957,7 @@ addEventListener('keydown', (e) => {
 /* ---------- timeline ---------- */
 const seqInner = $('seqInner');
 const n = actors.length;
-seqInner.style.minWidth = n * 132 + 'px';
+seqInner.style.minWidth = `calc(${n * 132}px * var(--room))`;
 const seqHead = h('div', 'seq-head', null, seqInner);
 actors.forEach((a) => { h('div', '', a.label, seqHead).title = a.label + (a.sub ? ' · ' + a.sub : ''); });
 const seqRows = h('div', 'seq-rows', null, seqInner);
@@ -1053,6 +1114,7 @@ const m = /step=(\d+)/.exec(location.hash);
 addEventListener('resize', fit);
 addEventListener('hashchange', () => { const x = /step=(\d+)/.exec(location.hash); if (x && +x[1] - 1 !== cur) go(+x[1] - 1, { silent: true }); });
 paintViewButtons();
+paintText();
 fit();
 go(m ? +m[1] - 1 : 0, { silent: true, instant: /static/.test(location.hash) });
 window.__player = { go, toggle, setView, toggleView, get view() { return view; }, get k() { return vk; }, get step() { return cur; }, get arrived() { return arrived; }, steps: N };

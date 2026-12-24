@@ -63,7 +63,7 @@ The screenshots were taken from the built examples in headless Chrome.
 - A sequence timeline of every step. Click a row to jump to it.
 - An inspector: title, description, field tables with rewritten fields highlighted, a raw payload, state tables in which cells that changed since the table was last shown are highlighted, and notes.
 - Play, pause, step, restart, four speeds, 2D or 3D. Keyboard: `Space` play or pause, `←` `→` step, `Home` `End` first or last, `,` `.` slower or faster, `V` 2D or 3D, `T` theme.
-- Light and dark themes that follow the system setting. A layout that works down to 390 px wide.
+- Light and dark themes that follow the system setting, three text sizes and a monospace font, remembered in the browser. A layout that works down to 390 px wide.
 - A closing panel that lists what the model leaves out and the sources it was built from.
 - One HTML file of about 70 kB. No network requests, no dependencies, no server.
 
@@ -164,6 +164,7 @@ skills/visualize-anything/     the skill: the only source of truth
   SKILL.md                     workflow the agent follows
   references/spec.md           the spec format, field by field
   references/method.md         how to model a subject so that it teaches
+  references/code-structure.md code that reads as what it does, and how to show it
   assets/player.html           the player: one file, no dependencies
   scripts/validate.mjs         checks a spec, with messages that say how to fix it (both views)
   scripts/build.mjs            embeds a spec into the player

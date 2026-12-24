@@ -21,7 +21,7 @@ A spec is one JSON file that describes one explainer. `scripts/validate.mjs` che
 | --- | --- | --- | --- |
 | `version` | number | yes | Always `1`. |
 | `id` | string | yes | Lowercase letters, digits and hyphens. Used for file names. |
-| `title` | string | yes | Page title, for example "TCP three-way handshake". |
+| `title` | string | yes | Page title in sentence case, at most about 70 characters, no full stop, for example "TCP three-way handshake". |
 | `summary` | string | yes | One or two sentences: the concrete scenario and what the reader will see. |
 | `view` | string | no | The view the explainer opens in: `"3d"` (the default) or `"2d"`. See section 8. |
 | `kinds` | object | yes | The categories of step and their colours. See section 2. |
@@ -103,7 +103,7 @@ Steps play in array order.
 | `kind` | kind id | yes | One of the keys of `kinds`. |
 | `label` | string | yes | The few words that ride on the token and the timeline arrow. At most 28 characters. |
 | `title` | string | yes | One plain sentence: what happens. |
-| `desc` | string | yes | Two to four sentences: what happens and why. |
+| `desc` | string | yes | One to three short sentences: what happens and why. At most 300 characters. |
 | `fields` | array | no | What the travelling thing contains. See below. |
 | `payload` | string | no | Raw content shown in a monospace block: an HTTP message, a JSON body, a command. Use `\n` for line breaks. |
 | `state` | array | no | Tables an actor keeps. See below. |
@@ -223,7 +223,7 @@ The validator warns past these. They exist because the text has to fit on a phon
 | `status` value | 26 characters |
 | step `label` | 28 characters |
 | step `title` | 80 characters |
-| step `desc` | 480 characters |
+| step `desc` | 300 characters |
 | actors | 9 |
 | steps | 6 to 26 |
 

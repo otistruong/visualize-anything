@@ -28,6 +28,8 @@ Follow the steps in order. Do not skip validation.
 - Get the facts right before drawing anything. If you can search or fetch, check the primary source (the RFC, the specification, the official documentation, the source code). If you cannot, rely only on what you are sure of and say which points you could not verify.
 - Record each source as you go. They go into the spec.
 
+If the subject is a codebase or a feature in one, also read `references/code-structure.md`: it says how to follow one action through the code.
+
 Read `references/method.md` now. It explains how to break a subject into steps that teach: one idea per step, decisions as their own steps, what changed at each hop, and at least one failure case.
 
 ### 2. Write the spec
@@ -42,6 +44,7 @@ Rules that matter most:
 
 - Every step has `from`, `kind`, `label`, `title` and `desc`. A step with `to` moves a token between two actors. A step without `to` is something that happens inside one actor: a decision, a lookup, a computation.
 - Put the detail a reader would want to inspect into `fields` (what the message or item contains, with `changed` naming the fields that differ from the hop before) and `state` (tables an actor keeps). Use realistic values, not placeholders.
+- Keep `desc` to one to three short sentences, under 300 characters. Do not repeat what the title, `fields` or `state` already show.
 - Give at least one step a `fail` string that says why it is lost, refused or blocked.
 - Fill in `simplifications` (what the model leaves out) and `sources` (where the facts come from). Both are required.
 - Set `"view": "2d"` when the lesson is topology or containment (who connects to whom, what is inside which boundary); leave it out for the 3D view. `references/method.md` says more.
@@ -96,6 +99,7 @@ You do not need to build any of this; knowing it helps you write a spec that use
 - A sequence timeline of all steps. Click a row to jump to it.
 - An inspector with the title, description, field groups with changed fields highlighted, a raw payload, state tables with cells that changed since the table was last shown highlighted automatically, and notes.
 - Play, pause, step, restart, four speeds, keyboard shortcuts, light and dark themes that follow the system, and a layout that works on a phone.
+- Reader settings at the top right: text size (S, M, L), a monospace font, and the theme. The browser remembers them for every explainer opened from the same place. They are not part of the spec.
 - A closing panel listing the simplifications and sources from the spec.
 
 ## Files in this skill
@@ -104,6 +108,7 @@ You do not need to build any of this; knowing it helps you write a spec that use
 | --- | --- |
 | `references/method.md` | Before modelling any subject. How to choose actors and steps. |
 | `references/spec.md` | While writing the spec. Every field, limits, layout guidance, a full example. |
+| `references/code-structure.md` | The subject is code, or the user asks how to structure an application so that its code reads as what it does. |
 | `examples/*.json` | You want a complete model to compare against. |
 | `scripts/validate.mjs` | Always, before building. |
 | `scripts/build.mjs` | To produce the HTML. |

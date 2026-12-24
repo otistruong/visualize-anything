@@ -118,7 +118,7 @@ export { SHAPES, planLayout };
 export const VIEWS = ['2d', '3d'];
 const P = projector(0);
 
-const LIMITS = { actorLabel: 22, actorSub: 30, status: 26, stepLabel: 28, title: 80, desc: 480, actors: 9, stepsMin: 6, stepsMax: 26 };
+const LIMITS = { actorLabel: 22, actorSub: 30, status: 26, stepLabel: 28, title: 80, desc: 300, actors: 9, stepsMin: 6, stepsMax: 26 };
 const ID = /^[a-z][a-z0-9_-]*$/;
 
 const isStr = (v) => typeof v === 'string' && v.trim().length > 0;
